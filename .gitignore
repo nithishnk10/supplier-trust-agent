@@ -1,0 +1,35 @@
+# Virtual Environment
+.venv/
+
+# Environment Variables
+.env
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# VS Code
+.vscode/
+
+# PyCharm
+.idea/
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Streamlit Cache
+.streamlit/
+
+# Test & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Reports & Cache
+cache/
+reports/
+
+# Logs
+*.log
