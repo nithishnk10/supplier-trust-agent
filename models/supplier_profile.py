@@ -7,6 +7,13 @@ class SupplierProfile(BaseModel):
     Structured supplier information extracted by the LLM.
     This model contains ONLY factual information.
     No scores or recommendations should be stored here.
+
+    NOTE: `website_verified` and `reputation_flags` are NOT populated by
+    the LLM. They're set by SupplierAgent after extraction, based on
+    whether the site actually scraped successfully and what the
+    reputation search turned up. They live here (rather than only on
+    the report) so TrustEngine can use them without depending on the
+    report layer.
     """
 
     # -------------------------
@@ -57,3 +64,9 @@ class SupplierProfile(BaseModel):
     factory_locations: List[str] = Field(default_factory=list)
     production_capacity: Optional[str] = None
     business_type: Optional[str] = None
+
+    # -------------------------
+    # Verification metadata (set by SupplierAgent, not the LLM)
+    # -------------------------
+    website_verified: bool = False
+    reputation_flags: List[str] = Field(default_factory=list)

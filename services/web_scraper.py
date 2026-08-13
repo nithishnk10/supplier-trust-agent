@@ -22,37 +22,56 @@ class WebScraper:
 
         response = None
 
-        for attempt in range(2):
+        # NOTE: (connect_timeout, read_timeout) instead of one flat
+        # timeout. Most failures in testing were connect timeouts against
+        # dead/blocked hosts - a short connect timeout fails those fast,
+        # while a slow-but-alive site still gets a generous read window.
+        max_attempts = 2
+        request_timeout = (7, 15)
+
+        def _empty_result(error_code: str):
+            return {
+                "title": "",
+                "text": "",
+                "emails": [],
+                "phones": [],
+                "social_links": [],
+                "contact_page": None,
+                "address_candidates": [],
+                "error": error_code
+            }
+
+        for attempt in range(max_attempts):
 
             try:
                 response = requests.get(
                     url,
                     headers=headers,
-                    timeout=15,
+                    timeout=request_timeout,
                     allow_redirects=True
                 )
 
                 response.raise_for_status()
                 break
 
+            except requests.exceptions.HTTPError as e:
+                # A 403/404/409/etc is a deterministic rejection, not a
+                # transient failure - retrying the exact same request
+                # will not produce a different result, so fail immediately
+                # instead of burning 2x the timeout for nothing.
+                status = e.response.status_code if e.response is not None else "?"
+                print(f"Website scrape failed (HTTP {status}, not retrying): {url}")
+                return _empty_result("SCRAPE_FAILED")
+
             except requests.exceptions.RequestException as e:
 
-                if attempt == 0:
-                    print(f"Retrying scrape: {url}")
-                    time.sleep(2)
+                if attempt < max_attempts - 1:
+                    print(f"Retrying scrape ({attempt + 1}/{max_attempts}): {url}")
+                    time.sleep(1)
                     continue
 
                 print(f"Website scrape failed: {e}")
-
-                return {
-                    "title": "",
-                    "text": "",
-                    "emails": [],
-                    "phones": [],
-                    "social_links": [],
-                    "contact_page": None,
-                    "error": "SCRAPE_FAILED"
-                }
+                return _empty_result("SCRAPE_FAILED")
 
         soup = BeautifulSoup(response.text, "html.parser")
         page_title = ""
@@ -166,7 +185,7 @@ class WebScraper:
               response2 = requests.get(
                     contact_url,
                     headers=headers,
-                    timeout=30,
+                    timeout=(7, 15),
                     allow_redirects=True
                 )
               
@@ -294,6 +313,7 @@ class WebScraper:
         phones = sorted(set(filtered_phones))
         phones = phones[:3]
 
+        address_candidates = self._extract_address_candidates(page_text)
 
         return {
             "title": page_title,
@@ -302,5 +322,59 @@ class WebScraper:
             "phones": phones,
             "social_links": list(set(social_links)),
             "contact_page": contact_url,
+            "address_candidates": address_candidates,
             "email_contact_available": email_contact_available
         }
+
+    def _extract_address_candidates(self, page_text: str):
+        """
+        Best-effort extraction of address-like text blocks.
+
+        Nothing in the pipeline previously tried to isolate an address -
+        the LLM was just handed the entire page text and asked to find
+        one, which is why 'Business address' is missing from almost
+        every report even for suppliers with an address clearly printed
+        on their site. This doesn't try to be a perfect address parser;
+        it just surfaces candidate snippets so the LLM extraction step
+        (and a human reviewer) has something concrete to work with.
+        """
+
+        candidates = []
+
+        # 1) Text following common "address" labels
+        keyword_pattern = re.compile(
+            r"(?:Regd\.?\s*Office|Registered\s+Office|Corporate\s+Office|"
+            r"Factory\s+Address|Plant\s+Address|Address)\s*[:\-]?\s*"
+            r"(.{15,150}?)(?:\.\s|Phone|Email|Tel|$)",
+            re.IGNORECASE
+        )
+
+        for match in keyword_pattern.finditer(page_text):
+            snippet = match.group(1).strip(" ,.-")
+            if len(snippet) >= 15:
+                candidates.append(snippet)
+
+        # 2) Text blocks ending in a 6-digit Indian PIN code
+        pin_pattern = re.compile(r"([A-Za-z0-9,\-\./#&'\s]{10,120}\b\d{6}\b)")
+
+        for match in pin_pattern.finditer(page_text):
+            snippet = match.group(1).strip(" ,.-")
+            if len(snippet) >= 15:
+                candidates.append(snippet)
+
+        # Dedupe (case-insensitive) while preserving order, cap at 3
+        seen = set()
+        unique_candidates = []
+
+        for c in candidates:
+            key = c.lower()
+            if key in seen:
+                continue
+
+            seen.add(key)
+            unique_candidates.append(c)
+
+            if len(unique_candidates) >= 3:
+                break
+
+        return unique_candidates

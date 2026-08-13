@@ -59,7 +59,16 @@ Certifications:
 
 Contact Information:
 - Extract business email, business phone number, website, and physical business address only when explicitly available.
+- The evidence includes an "Auto-detected address candidates" list. These are
+  heuristically extracted and may be noisy or incomplete - cross-check each
+  candidate against the surrounding page Content before using it. Prefer a
+  candidate only if it reads like a genuine postal address for THIS company.
+  If none of the candidates are trustworthy, leave address null.
+
 - Do NOT generate trust scores, recommendations, credibility assessments, or opinions.
+- Do NOT assess or mention reputation, fraud, lawsuits, or any negative signal -
+  that is scored separately, deterministically, outside this step. Extract
+  only the factual company profile fields described above.
 Evidence:
 {evidence}
 
