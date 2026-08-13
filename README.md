@@ -1,6 +1,6 @@
 # AI Supplier Trust Agent
 
-An AI-powered supplier verification system that automatically gathers information from multiple online sources, extracts key business details using Large Language Models (LLMs), and generates a professional supplier verification report with a trust score.
+An AI-powered supplier verification system that automatically gathers information from multiple online sources, extracts key business details using Large Language Models (LLMs), evaluates public reputation signals, and generates a professional supplier verification report with a trust score.
 
 ---
 
@@ -8,13 +8,17 @@ An AI-powered supplier verification system that automatically gathers informatio
 
 The AI Supplier Trust Agent helps verify the credibility of suppliers by:
 
-- Searching multiple online sourcesgit status
-- Scraping company websites
+- Searching online sources for relevant company information
+- Identifying the correct company using entity matching
+- Selecting the most relevant official website
+- Scraping company websites and relevant pages
 - Extracting business information using AI
-- Calculating a trust score
-- Generating a structured verification report
+- Checking public reputation signals
+- Calculating an explainable trust score
+- Generating a structured supplier verification report
+- Providing recommendations and additional verification requirements
 
-This project demonstrates how LLMs can be combined with web scraping and rule-based scoring to automate supplier due diligence.
+This project demonstrates how LLMs, web search, web scraping, entity matching, and rule-based scoring can be combined to support supplier due diligence.
 
 ---
 
@@ -22,11 +26,18 @@ This project demonstrates how LLMs can be combined with web scraping and rule-ba
 
 - AI-powered supplier verification
 - Multi-source company search
+- Company and entity matching
+- Official website identification
 - Website and contact page scraping
 - Business information extraction
 - Email and phone extraction
 - Social media detection
+- Product and service identification
+- Certification and industry detection
+- Public reputation signal analysis
 - Trust score calculation
+- Supplier recommendation
+- AI-generated supplier assessment
 - Professional supplier verification report
 - Streamlit web interface
 
@@ -37,7 +48,8 @@ This project demonstrates how LLMs can be combined with web scraping and rule-ba
 - Python
 - Streamlit
 - Groq LLM
-- Apify Search API
+- Apify Google Search Scraper
+- LangChain
 - BeautifulSoup
 - Requests
 - Pydantic
@@ -46,15 +58,36 @@ This project demonstrates how LLMs can be combined with web scraping and rule-ba
 
 ## Project Structure
 
-```
+```text
 supplier-trust-agent/
 │
 ├── agents/
+│   └── supplier_agent.py
+│
 ├── chains/
+│   └── verification_chain.py
+│
 ├── models/
+│   ├── supplier_profile.py
+│   └── verification_report.py
+│
 ├── prompts/
+│   ├── assessment_prompt.py
+│   └── verification_prompt.py
+│
 ├── scoring/
+│   ├── trust_engine.py
+│   └── recommendation.py
+│
 ├── services/
+│   ├── apify_service.py
+│   ├── assessment_service.py
+│   ├── entity_match.py
+│   ├── evidence_builder.py
+│   ├── llm_service.py
+│   ├── reputation_service.py
+│   └── web_scraper.py
+│
 ├── tests/
 ├── app.py
 ├── config.py
@@ -62,17 +95,23 @@ supplier-trust-agent/
 ├── README.md
 ├── .env.example
 └── .gitignore
-```
+````
 
 ---
 
 ## Workflow
 
-```
+```text
 User
    │
    ▼
-Apify Search
+Apify Google Search
+   │
+   ▼
+Company / Entity Matching
+   │
+   ▼
+Official Website Selection
    │
    ▼
 Website Scraper
@@ -80,15 +119,63 @@ Website Scraper
    ▼
 Evidence Builder
    │
-   ▼
-Groq LLM
-   │
-   ▼
-Trust Engine
-   │
-   ▼
+   ├───────────────┐
+   ▼               ▼
+Groq LLM      Reputation Search
+   │               │
+   └───────┬───────┘
+           ▼
+      Trust Engine
+           │
+           ▼
+     Recommendation
+           │
+           ▼
+      AI Assessment
+           │
+           ▼
 Supplier Verification Report
 ```
+
+---
+
+## Reputation Analysis
+
+The system performs a supplementary public reputation search for potential negative signals such as:
+
+* Fraud
+* Lawsuits
+* Scams
+* Bankruptcy
+* Sanctions
+* Blacklisting
+
+Reputation results are matched against the correct company to reduce false positives from similarly named businesses or unrelated articles.
+
+The system distinguishes between:
+
+* `NO_NEGATIVE_EVIDENCE`
+* `POTENTIAL_NEGATIVE_MENTION`
+* `VERIFIED_NEGATIVE_SIGNAL`
+
+A lack of negative evidence does not guarantee that a supplier is risk-free.
+
+---
+
+## Trust Scoring
+
+The Trust Engine calculates an explainable supplier trust score using structured verification evidence.
+
+The score considers factors such as:
+
+* Company identity
+* Business information
+* Supplier capability
+* Compliance information
+* Digital presence
+* Public reputation signals
+
+The numerical score is calculated by deterministic application logic rather than being directly generated by the LLM.
 
 ---
 
@@ -141,6 +228,8 @@ GROQ_API_KEY=your_groq_api_key
 APIFY_API_TOKEN=your_apify_api_token
 ```
 
+Do not commit the `.env` file or real API keys to GitHub.
+
 ---
 
 ## Run the Application
@@ -151,7 +240,7 @@ streamlit run app.py
 
 Open your browser and visit:
 
-```
+```text
 http://localhost:8501
 ```
 
@@ -159,36 +248,74 @@ http://localhost:8501
 
 ## Sample Output
 
-The application generates a professional supplier verification report including:
+The application generates a supplier verification report including:
 
-- Executive Summary
-- Trust Score
-- AI Assessment
-- Company Profile
-- Contact Details
-- Products & Services
-- Certifications
-- Industries Served
-- Online Presence
-- Business Strengths
-- Missing Information
-- Final Recommendation
+* Executive Summary
+* Trust Score
+* AI Assessment
+* Company Profile
+* Contact Details
+* Products & Services
+* Certifications
+* Industries Served
+* Online Presence
+* Reputation Signals
+* Business Strengths
+* Missing Information
+* Final Recommendation
+
+---
+
+## Testing
+
+Run the test suite:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The tests cover key areas including:
+
+* Entity matching
+* Reputation analysis
+* Trust scoring
+* Recommendation logic
+* Supplier verification
+
+---
+
+## Deployment
+
+The application can be deployed using Streamlit Community Cloud.
+
+Use the following configuration:
+
+```text
+Repository: nithishnk10/supplier-trust-agent
+Branch: main
+Main file: app.py
+```
+
+Configure the required API keys using Streamlit Secrets instead of committing them to the repository.
 
 ---
 
 ## Future Improvements
 
-- RAG-based knowledge retrieval
-- Async web scraping
-- FastAPI backend
-- Database integration
-- Redis caching
-- Multi-agent workflow
-- PDF report generation
-- Additional supplier data sources
+* RAG-based knowledge retrieval
+* Async web scraping
+* FastAPI backend
+* Database integration
+* Redis caching
+* Multi-agent workflow
+* PDF report generation
+* Additional supplier data sources
+* Historical supplier monitoring
 
 ---
 
 ## License
 
-This project is intended for educational and portfolio purposes.
+This project is intended for educational, internship, demonstration, and portfolio purposes.
+
+````
